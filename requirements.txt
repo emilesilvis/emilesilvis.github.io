@@ -2,3 +2,5 @@ markdown==3.7
 Pygments==2.19.1
 PyYAML==6.0.3
 Pillow==12.2.0
+beautifulsoup4==4.15.0
+markdownify==1.2.4

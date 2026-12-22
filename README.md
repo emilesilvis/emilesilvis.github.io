@@ -65,7 +65,8 @@ python check_site.py
 python tests/browser_check.py
 ```
 
-The browser check starts its own local server. It checks reflow, keyboard flows,
+The browser check first runs `node --test tests/worker.test.mjs` against the
+generated files, then starts its own local server. It checks reflow, keyboard flows,
 theme preferences, charts and puzzles, error recovery, and axe accessibility rules.
 External requests are blocked or replaced with test fixtures; tests never report
 presence or analytics to live services. Evidence is written to `artifacts/browser/`.
@@ -76,6 +77,16 @@ checks; they do not establish complete WCAG conformance.
 Pull requests run the same checks without secrets. Only successful main-branch
 builds can deploy to GitHub Pages. To require these checks before merging, select
 `Site checks` in the repository's branch protection or ruleset settings.
+
+## Agent discovery
+
+The offline build generates direct Markdown links, a public site index at
+`/api/index.json`, catalogs and an agent skill under `/.well-known/`. WebMCP
+searches the index in the browser. The [deployment guide](docs/agent-discovery.md)
+covers the separate Cloudflare Worker for HTTP negotiation, discovery headers
+and remote MCP search, plus the DNS-AID records and verification steps.
+
+## Pangram
 
 Builds read Pangram results from the version-controlled
 `data/pangram/results.json`; they never call the API, even when an API key is

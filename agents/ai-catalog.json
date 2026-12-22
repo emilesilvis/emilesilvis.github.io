@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.9",
+  "entries": [
+    {
+      "identifier": "urn:air:emilesilvis.com:site:openapi",
+      "displayName": "Emile Silvis site index",
+      "type": "application/json",
+      "url": "https://emilesilvis.com/api/openapi.json",
+      "representativeQueries": [
+        "What has Emile Silvis published recently?",
+        "Which interactive projects can I try on emilesilvis.com?"
+      ]
+    },
+    {
+      "identifier": "urn:air:emilesilvis.com:writing:skill",
+      "displayName": "Find writing by Emile Silvis",
+      "type": "text/markdown",
+      "url": "https://emilesilvis.com/.well-known/agent-skills/find-emile-silvis-writing/SKILL.md",
+      "representativeQueries": [
+        "Where does Emile explain how a computer adds 1+1?",
+        "Find Emile's systems thinking resources."
+      ]
+    }
+  ]
+}
