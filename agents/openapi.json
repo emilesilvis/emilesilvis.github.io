@@ -1,0 +1,59 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Emile Silvis site index", "version": "1.0.0"},
+  "servers": [{"url": "https://emilesilvis.com/api"}],
+  "paths": {
+    "/index.json": {
+      "get": {
+        "operationId": "listContent",
+        "summary": "List published posts, pages and projects",
+        "responses": {
+          "200": {
+            "description": "Site index with the most recent posts first",
+            "content": {
+              "application/json": {
+                "schema": {"type": "array", "items": {"$ref": "#/components/schemas/Item"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/status.json": {
+      "get": {
+        "operationId": "getIndexStatus",
+        "summary": "Check availability and the number of indexed items",
+        "responses": {
+          "200": {
+            "description": "Index statistics for this build",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {"items": {"type": "integer", "minimum": 0}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "required": ["url", "markdown", "kind", "title", "description"],
+        "properties": {
+          "url": {"type": "string", "format": "uri"},
+          "markdown": {"type": "string", "format": "uri"},
+          "kind": {"enum": ["post", "page", "project"]},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "published": {"type": "string", "format": "date"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+; Add these records to emilesilvis.com only after the HTTPS endpoints work.
+; Private keys for the draft parameters are described in docs/agent-discovery.md.
+; emilesilvis.com. 3600 IN SVCB 1 . alpn=h2 proto=mcp path=/mcp
+emilesilvis.com.               3600 IN SVCB 1 . alpn=h2 key65402="mcp" key65410="/mcp"
+emilesilvis.com.               3600 IN TXT "proto=mcp" "path=/mcp"
+_mcp._agents.emilesilvis.com.  3600 IN SVCB 0 emilesilvis.com.
+_index._agents.emilesilvis.com. 3600 IN SVCB 1 emilesilvis.com. alpn=h2 key65409="ai-catalog.json"
+_index._agents.emilesilvis.com. 3600 IN TXT "well-known=ai-catalog.json"

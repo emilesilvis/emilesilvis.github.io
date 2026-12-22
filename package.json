@@ -1,6 +1,12 @@
 {
   "name": "emilesilvis-site-checks",
   "private": true,
-  "description": "Accessibility tooling for browser regression checks; not used to build the site",
-  "devDependencies": { "axe-core": "4.10.3" }
+  "description": "Browser checks and the site discovery Worker",
+  "devDependencies": {
+    "axe-core": "4.10.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  }
 }

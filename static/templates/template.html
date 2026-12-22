@@ -7,9 +7,13 @@
     {{metadata}}
     <link rel="stylesheet" href="{{stylesheet}}">
     <link rel="alternate" type="application/atom+xml" title="{{site_name}}" href="/feed.xml">
+    <link rel="api-catalog" href="/.well-known/api-catalog">
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
+    <link rel="service-doc" href="/api/docs.md">
     <script src="{{theme_script}}"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="{{umami_website_id}}"></script>
     <script type="module" src="{{presence_script}}"></script>
+    <script type="module" src="{{webmcp_script}}"></script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>

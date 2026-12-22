@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 
 import markdown
 
+from agent_discovery import agent_files, markdown_url
 from assets import Images
 from config import SITE_NAME, BIO, HOSTNAME, UMAMI, NAVIGATION
 from content import Document, read_document
@@ -154,6 +155,8 @@ def page_metadata(title, description, url, image='', page_type='website', noinde
         metadata += [f'<meta property="og:image" content="{image}">', f'<meta name="twitter:image" content="{image}">']
     if noindex:
         metadata.append('<meta name="robots" content="noindex">')
+    else:
+        metadata.append(f'<link rel="alternate" type="text/markdown" href="{escape(markdown_url(url))}">')
     return '\n'.join(metadata)
 
 
@@ -177,6 +180,7 @@ def apply_template(title, body_html, seo_image='', seo_description='', date='', 
         'metadata': page_metadata(title, seo_description, url, seo_image, page_type, noindex),
         'stylesheet': asset_url('/static/css/style.css'), 'theme_script': asset_url('/static/js/theme.js'),
         'presence_script': asset_url('/static/js/presence.js'),
+        'webmcp_script': asset_url('/static/js/webmcp.mjs'),
     }
     for name, social in BIO['social'].items():
         for field, value in social.items():
@@ -268,7 +272,22 @@ def write_discovery(posts, pages, extras):
         ET.SubElement(entry, 'updated').text = f'{post.updated.isoformat()}T00:00:00Z'
         ET.SubElement(entry, 'summary').text = post.description
     xml_file(OUT / 'feed.xml', feed)
-    (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {HOSTNAME}/sitemap.xml\n')
+    (OUT / 'robots.txt').write_text(
+        'User-agent: *\nAllow: /\nContent-Signal: ai-train=no, search=yes, ai-input=no\n\n'
+        f'Sitemap: {HOSTNAME}/sitemap.xml\nAgentmap: {HOSTNAME}/.well-known/ai-catalog.json\n'
+    )
+
+
+def geomake_tools(html):
+    """Keep submission manual and leave the private recovery form unexposed."""
+    for form, tool, description, field, hint in (
+        ('answer', 'check_answer', 'Check this puzzle answer and update progress', 'answer', 'Proposed numeric answer'),
+        ('player', 'set_player_name', 'Choose a public leaderboard name', 'nickname', 'Public nickname'),
+    ):
+        html = html.replace(f'<form id="{form}-form">',
+                            f'<form id="{form}-form" toolname="{tool}" tooldescription="{description}">')
+        html = html.replace(f'name="{field}"', f'name="{field}" toolparamdescription="{hint}"')
+    return html
 
 
 def main():
@@ -319,15 +338,24 @@ def main():
                 raise ValueError(f'Duplicate series position: {position}')
             series_positions.add(position)
 
+    discovery = agent_files(posts, pages, extras)
+    for path in discovery:
+        reserve_output(registry, path, 'agent discovery')
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
+    for path, text in discovery.items():
+        destination = OUT / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(text.encode('utf-8'))
     for target, source in copies.items():
         destination = OUT / target
         destination.parent.mkdir(parents=True, exist_ok=True)
         if target in extras and not extras[target].get('preserve_export'):
             metadata = extras[target]
             raw = source.read_text(encoding='utf-8')
+            if target.startswith('geomake/'):
+                raw = geomake_tools(raw)
             head = page_metadata(metadata['title'], metadata['description'], metadata['url'])
             raw = raw.replace('</head>', head + '\n</head>', 1)
             raw = version_local_assets(raw, target, copies)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser regressions against a locally served build; no live external services."""
+"""Worker and browser regressions against a local build with no external services."""
 
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import threading
 from urllib.parse import urlsplit
 
@@ -34,6 +35,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def main():
     if not AXE.exists():
         raise SystemExit('Run npm ci and build the site before browser checks.')
+    subprocess.run(['node', '--test', 'tests/worker.test.mjs'], cwd=ROOT, check=True)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(ROOT / 'out')))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -160,6 +162,36 @@ def main():
                         inspect(page, path, width, theme, accessibility=theme == 'dark' and width in (320, 1440))
                 print(f'Checked {width}px fixtures in light and dark themes.', flush=True)
             ctx.close()
+
+            # Exercise all supported WebMCP interfaces independent of browser flags.
+            for interface in ('window', 'document', 'navigator'):
+                ctx = context()
+                ctx.add_init_script('''
+                    const manager = { async registerTool(tool, { signal }) {
+                        window.registered = { tool, signal };
+                    }};
+                    const target = INTERFACE;
+                    Object.defineProperty(window, 'toolManager', { value: target === window ? manager : undefined });
+                    Object.defineProperty(document, 'modelContext', { value: target === document ? manager : undefined });
+                    Object.defineProperty(navigator, 'modelContext', { value: target === navigator ? manager : undefined });
+                '''.replace('INTERFACE', interface))
+                page = page_in(ctx)
+                visit(page, '/')
+                details = page.evaluate('''async () => {
+                    const { tool, signal } = window.registered;
+                    const props = tool.naturalLanguageProperties ?? tool;
+                    const { results } = await tool.execute({ query: 'unit Circle' });
+                    return [tool.name, props.annotations.readOnlyHint, props.inputSchema.required,
+                            props.outputSchema?.type, results.map(item => item.url), signal.aborted];
+                }''')
+                assert details[:4] == ['search_site', True, ['query'], 'object' if interface == 'window' else None], details
+                assert 'https://emilesilvis.com/unit-circle.html' in details[4] and not details[5], details
+                assert page.evaluate('''() => {
+                    dispatchEvent(new PageTransitionEvent('pagehide'));
+                    return window.registered.signal.aborted;
+                }''')
+                ctx.close()
+            report['flows'].append('WebMCP: registration, site search and cleanup')
 
             # Primary navigation precedes long content; the skip link moves focus.
             ctx = context()
@@ -332,6 +364,8 @@ def main():
                 path = '/geomake/' if day == 1 else f'/geomake/day-{day:02}.html'
                 visit(page, path)
                 expect(page.locator('#puzzle')).to_be_visible()
+                assert page.locator('form[toolname][tooldescription] input[toolparamdescription]').count() == 2
+                assert not page.locator('[toolautosubmit], #recovery-form[toolname], #recovery-input[toolparamdescription]').count()
                 if day < total:
                     expect(page.locator('[rel="next"]')).to_be_disabled()
                     assert page.locator(f'.puzzle-list [data-puzzle-day="{day + 1}"]').get_attribute('href') is None
